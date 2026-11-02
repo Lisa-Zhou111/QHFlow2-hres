@@ -1,0 +1,7 @@
+{
+  "baseline_array": 18683868,
+  "comparison_job": 18683923,
+  "summary_job": 18683953,
+  "scratch_root": "/scratch/wz2999/experiments/hres_md_baseline",
+  "status": "submitted; inspect scheduler and artifacts for completion"
+}

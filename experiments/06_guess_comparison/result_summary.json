@@ -1,0 +1,121 @@
+{
+  "scope": "One unseen synthetic extrapolation geometry, frozen one-pair-trained model, three sequential randomized timing repeats; not MD or overall online-training speedup",
+  "method": "RKS/B3LYP",
+  "basis": "6-31G*",
+  "grid_level": 3,
+  "conv_tol": 1e-10,
+  "conv_tol_grad": 1e-07,
+  "reference_conv_tol": 1e-12,
+  "reference_conv_tol_grad": 1e-09,
+  "reference_energy_hartree": -648.6299411796027,
+  "reference_definition": "Tighter default-initialized SCF, cross-checked against four guesses; no global ground-state proof",
+  "density_metric": "Frobenius norm of S^(1/2)(D-D_ref)S^(1/2) divided by electron count",
+  "checkpoint": "/scratch/wz2999/experiments/hres_rotation_training/18665352/best.pt",
+  "checkpoint_sha256": "36e427ccd26bff13acdc06db7e3bcd5e58a153d065c4112d67dc3dd3c95a324a",
+  "model_setup_seconds": 2.4490128429606557,
+  "prediction_seconds": [
+    0.15985553292557597,
+    0.1431250269524753,
+    0.14082818804308772
+  ],
+  "rows": [
+    {
+      "method": "default",
+      "cycles": [
+        19,
+        19,
+        19
+      ],
+      "scf_seconds_median": 33.523222033982165,
+      "scf_seconds_range": [
+        33.508970519993454,
+        33.852432860061526
+      ],
+      "initial_density_error": 0.07033033585779819,
+      "initial_electron_count": 93.94843772790767,
+      "initial_hamiltonian_rmse_hartree": null,
+      "initialization_seconds_median": 0.17889116099104285,
+      "prediction_seconds_median": 0.0,
+      "energy_error_max_hartree": 2.2737367544323206e-12,
+      "final_density_error_max": 1.3208056527834884e-09,
+      "final_hamiltonian_rmse_max_hartree": 1.4715408130378288e-09,
+      "max_force_error_hartree_per_bohr": 3.087155331371605e-08,
+      "guess_plus_scf_seconds_median": 33.7392212129198,
+      "consistent_with_reference": true
+    },
+    {
+      "method": "previous_density",
+      "cycles": [
+        10,
+        10,
+        10
+      ],
+      "scf_seconds_median": 20.29981436894741,
+      "scf_seconds_range": [
+        19.6882462130161,
+        20.404711203067563
+      ],
+      "initial_density_error": 1.0711227875588699e-05,
+      "initial_electron_count": 94.00012974513166,
+      "initial_hamiltonian_rmse_hartree": null,
+      "initialization_seconds_median": 0.00012472306843847036,
+      "prediction_seconds_median": 0.0,
+      "energy_error_max_hartree": 9.322320693172514e-12,
+      "final_density_error_max": 1.0180538416808692e-09,
+      "final_hamiltonian_rmse_max_hartree": 1.3232460111100507e-09,
+      "max_force_error_hartree_per_bohr": 1.1519666109904847e-08,
+      "guess_plus_scf_seconds_median": 20.29993888293393,
+      "consistent_with_reference": true
+    },
+    {
+      "method": "previous_hamiltonian",
+      "cycles": [
+        10,
+        10,
+        10
+      ],
+      "scf_seconds_median": 19.77995979296975,
+      "scf_seconds_range": [
+        19.749100379063748,
+        19.981725887977518
+      ],
+      "initial_density_error": 2.4944164955553974e-05,
+      "initial_electron_count": 93.99999999999996,
+      "initial_hamiltonian_rmse_hartree": 1.2212289501928477e-05,
+      "initialization_seconds_median": 0.008195923990570009,
+      "prediction_seconds_median": 0.0,
+      "energy_error_max_hartree": 6.366462912410498e-12,
+      "final_density_error_max": 1.3987914912040244e-09,
+      "final_hamiltonian_rmse_max_hartree": 1.6976541129111103e-09,
+      "max_force_error_hartree_per_bohr": 1.631807877711111e-08,
+      "guess_plus_scf_seconds_median": 19.974712395924143,
+      "consistent_with_reference": true
+    },
+    {
+      "method": "network_residual",
+      "cycles": [
+        10,
+        10,
+        10
+      ],
+      "scf_seconds_median": 20.200744515983388,
+      "scf_seconds_range": [
+        19.498199385008775,
+        20.620567554957233
+      ],
+      "initial_density_error": 2.3512872276779352e-05,
+      "initial_electron_count": 93.99999999999994,
+      "initial_hamiltonian_rmse_hartree": 4.590411037636574e-06,
+      "initialization_seconds_median": 0.1255948810139671,
+      "prediction_seconds_median": 0.1431250269524753,
+      "energy_error_max_hartree": 9.549694368615746e-12,
+      "final_density_error_max": 8.502907544649694e-10,
+      "final_hamiltonian_rmse_max_hartree": 1.040254853801088e-09,
+      "max_force_error_hartree_per_bohr": 9.741425888165622e-09,
+      "guess_plus_scf_seconds_median": 20.46946442394983,
+      "consistent_with_reference": true
+    }
+  ],
+  "all_consistent": true,
+  "timing_exclusions": "Common overlap, model startup/warmup, forces, historical training, I/O and job startup excluded from guess_plus_scf timing"
+}
