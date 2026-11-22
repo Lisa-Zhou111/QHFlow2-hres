@@ -30,7 +30,7 @@ python_in_container() {
     /share/apps/images/cuda12.6.3-cudnn9.5.1-ubuntu22.04.5.sif \
     /scratch/wz2999/envs/extrapolation-gpu-validation/bin/python "$@"
 }
-python_in_container "$HERE/run.py" --end "$END" --output "$OUTPUT" --baseline /scratch/wz2999/experiments/hres_md10ps_h200/baseline
+python_in_container "$HERE/run.py" --end "$END" --output "$OUTPUT" --baseline /scratch/wz2999/experiments/hres_md10ps_h200/baseline ${ARMS:+--arms "$ARMS"}
 if [ "$END" = "300" ]; then
   python_in_container "$HERE/summarize.py"
 fi

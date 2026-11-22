@@ -10,7 +10,7 @@ Test-then-train teacher-forced replay. Each frame: build guess from past frames,
 Frames with too little history use the highest available order; the comparison window starts at frame 5.
 A frame is committed only once all arms finish it, so every saved frame is a complete triple.
 """
-import argparse, gc, hashlib, json, os, site, socket, subprocess, sys, time
+import argparse, gc, shutil, hashlib, json, os, site, socket, subprocess, sys, time
 from math import comb
 from pathlib import Path
 import numpy as np
@@ -42,7 +42,12 @@ p = argparse.ArgumentParser()
 p.add_argument('--output', required=True)
 p.add_argument('--end', type=int, required=True)
 p.add_argument('--baseline', required=True)
+p.add_argument('--arms', default=','.join(NAMES), help='comma-separated subset of arms; default all')
 a = p.parse_args()
+# >1 means this process shared its GPU with other runs, so its timings include contention.
+SHARED_GPU_PROCESSES = int(os.environ.get('SHARED_GPU_PROCESSES', '1'))
+# A subset continues only those arms; the others keep their saved results untouched.
+ALL_NAMES = list(NAMES); ARMS = {arm: ARMS[arm] for arm in a.arms.split(',')}; NAMES = list(ARMS)
 
 out = Path(a.output); base = Path(a.baseline)
 for arm in NAMES: (out / arm).mkdir(parents=True, exist_ok=True)
@@ -246,7 +251,7 @@ gpu_name = torch.cuda.get_device_name(0)
 config = dict(baseline=str(base), frames=a.end, dt_fs=1.0, comparison_start=5, device='gpu', scf_backend='gpu4pyscf', nn_device='cuda', nn_dtype='float64',
               gpu_name=gpu_name, gpu_uuid=gpu_uuid(), hostname=socket.gethostname(), pyscf_threads=lib.num_threads(), torch_threads=torch.get_num_threads(),
               torch_version=torch.__version__, cupy_version=cp.__version__, conv_tol=1e-9, conv_tol_grad=None, conv_tol_grad_effective=1e-9**0.5,
-              process_job_id=os.environ.get('SLURM_JOB_ID'), restart_after_frame=last, cpu_gpu_prediction_max_diff=agreement,
+              process_job_id=os.environ.get('SLURM_JOB_ID'), restart_after_frame=last, shared_gpu_processes=SHARED_GPU_PROCESSES, cpu_gpu_prediction_max_diff=agreement,
               design='same job and GPU; per-frame triples; first-solved arm rotates each frame',
               scope='Teacher-forced chronological replay on existing DFT trajectory; no network-driven MD geometry')
 atomic_json(out / f"config_{os.environ.get('SLURM_JOB_ID', 'local')}.json", config)
@@ -287,12 +292,13 @@ for step in range(last + 1, a.end + 1):
     rows = {}
     for position, arm in enumerate(sequence):
         rows[arm] = solve(arm, step, current, previous)
-        rows[arm]['solve_position'] = position
+        rows[arm]['solve_position'] = position; rows[arm]['shared_gpu_processes'] = SHARED_GPU_PROCESSES
     # One atomic file owns all arms, so a requeue cannot leave them on different frames.
     tmp = out / 'latest.tmp'
     torch.save(dict(trained_through_frame=step, rows=rows,
                     arms={arm: dict(model=models[arm].state_dict(), optimizer=optimizers[arm].state_dict(), rng_cpu=rng[arm][0], rng_cuda=rng[arm][1]) for arm in models}), tmp)
     tmp.replace(checkpoint)
+    if step % 1000 == 0: shutil.copy2(checkpoint, out / f'checkpoint_{step:05d}.pt')  # starting points for solo timing windows
     for arm in NAMES:
         atomic_json(out / arm / f'result_{step:05d}.json', rows[arm])
         try: log(runs[arm], rows[arm])
