@@ -140,6 +140,12 @@ for meth, nm in (('cg', 'pncg'), ('ah', 'pah')):
             ARMS[f'{nm}_k{k}_{when}'] = dict(kind='inner', method=meth, k=k, first=(when == 'first'), prec='A')
     ARMS[f'{nm}_diag_k2_all'] = dict(kind='inner', method=meth, k=2, first=False, prec='diag')
 ARMS['pncg_k2_first_inj'] = dict(kind='inner', method='cg', k=2, first=True, prec='A', inject=True)
+# full run: plain L-BFGS with AURORA's energy-rejection backtracking (halve the step, up to 4 times); dropped after
+# frame 7 if it fails there (DROP_IF_FAIL)
+ARMS['lbfgs_gap_ls'] = dict(kind='lbfgs', b0='gap', ls=True)
+ARMS['lbfgs_gap_ls_kry1'] = dict(kind='lbfgs', b0='gap', ls=True, kry1=True)
+FULL = ['cdiis', 'adiis', 'aurora', 'kry1', 'lbfgs_gap_ls', 'lbfgs_gap_ls_kry1', 'pncg_k2_first', 'pncg_k3_first',
+        'pah_k2_first', 'pncg_diag_k2_all', 'ah_def', 'gdm_m8', 'arh_m8']
 PILOT2 = ['cdiis', 'aurora', 'kry1', 'lbfgs_gap', 'lbfgs_id', 'lbfgs_gap_kry1', 'lbfgs_id_kry1',
           *[f'pncg_k{k}_{w}' for k in (1, 2, 3) for w in ('first', 'all')], 'pncg_k2_first_inj', 'pncg_diag_k2_all',
           *[f'pah_k{k}_{w}' for k in (1, 2, 3) for w in ('first', 'all')], 'pah_diag_k2_all',
@@ -150,7 +156,7 @@ p.add_argument('--output', required=True); p.add_argument('--baseline', required
 p.add_argument('--start', type=int, default=7); p.add_argument('--end', type=int, default=50)
 p.add_argument('--arms', default=None); p.add_argument('--group', default='pilot-50-second-order-2'); p.add_argument('--tag', default='pilot')
 a = p.parse_args()
-NAMES = (PILOT2 if a.arms == 'pilot2' else a.arms.split(',')) if a.arms else list(ARMS)
+NAMES = ({'pilot2': PILOT2, 'full': FULL}.get(a.arms) or a.arms.split(',')) if a.arms else list(ARMS)
 assert all(n in ARMS for n in NAMES) and 'aurora' in NAMES
 out = Path(a.output); out.mkdir(parents=True, exist_ok=True); base = Path(a.baseline)
 lib.num_threads(3)
@@ -262,6 +268,7 @@ def solve(step, arm, start):
             mf.aurora_restricted_history_size = 5; PROBE['fn'] = lambda env: seed_kry1(env, info)
         if kind == 'lbfgs':
             MODE['b0'] = spec['b0']
+            if spec.get('ls'): mf.aurora_energy_reject = True; mf.aurora_max_reject = 4
             if spec.get('kry1'):
                 mf.aurora_restricted_history_size = 5; PROBE['fn'] = lambda env: seed_kry1_diag(env, info, spec['b0'])
         if kind == 'inner':
@@ -319,6 +326,12 @@ def preflight(start):
     assert abs(res['slope_ratio'] - 1) < 1e-3 and abs(res['curv_ratio'] - 1) < 2e-2 and res['g_match'] < 1e-8 and abs(res['transport_norm_ratio'] - 1) < 1e-10, res
 
 
+DROPPED_FILE = out / 'dropped_arms.json'
+if DROPPED_FILE.exists():
+    NAMES = [n for n in NAMES if n not in json.loads(DROPPED_FILE.read_text())]
+    print('DROPPED_EARLIER', json.loads(DROPPED_FILE.read_text()), flush=True)
+DROP_IF_FAIL = [n for n in NAMES if ARMS[n].get('ls')]
+assert NAMES[-1] not in DROP_IF_FAIL
 for arm in NAMES: (out / arm).mkdir(exist_ok=True)
 RUNS = {}
 for arm in NAMES:
@@ -354,6 +367,9 @@ for step in range(done + 1, a.end + 1):
         bad = [arm for arm in NAMES if not rows[arm].get('converged') or rows[arm].get('energy_error', 1) > 1e-8]
         print('CHECK_FAILED_ARMS', bad, flush=True)
         assert 'aurora' not in bad and 'cdiis' not in bad, bad
+        drop = [n for n in bad if n in DROP_IF_FAIL]
+        if drop:
+            atomic_json(DROPPED_FILE, drop); print('DROPPED', drop, flush=True)
         first = False
     for arm in NAMES:
         atomic_json(out / arm / f'result_{step:05d}.json', rows[arm])
@@ -361,6 +377,9 @@ for step in range(done + 1, a.end + 1):
             try: RUNS[arm].log({'frame': step, **{k: (float(v) if isinstance(v, bool) else v) for k, v in rows[arm].items() if isinstance(v, (int, float, bool)) and k != 'step'}})
             except Exception as exc: print('WANDB_LOG_ERROR', type(exc).__name__, flush=True)
     for fr in [f for f in PAST if f < step - 6]: del PAST[fr]
-    print('STEP', step, *[f"{arm} {rows[arm].get('cycles', '-')}/{rows[arm].get('ks_builds', '-')}+{rows[arm].get('hops', 0)}{'' if rows[arm].get('converged') else '!NC'}" for arm in NAMES], flush=True)
+    if DROPPED_FILE.exists():
+        _dr = json.loads(DROPPED_FILE.read_text()); _rows_names = list(NAMES); NAMES = [n for n in NAMES if n not in _dr]
+    else: _rows_names = NAMES
+    print('STEP', step, *[f"{arm} {rows[arm].get('cycles', '-')}/{rows[arm].get('ks_builds', '-')}+{rows[arm].get('hops', 0)}{'' if rows[arm].get('converged') else '!NC'}" for arm in _rows_names], flush=True)
 for r_ in RUNS.values(): r_.finish()
 print('COMPLETE', flush=True)

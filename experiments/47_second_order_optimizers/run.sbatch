@@ -13,7 +13,7 @@
 # Experiment 47: GDM, ARH, Newton-CG, Newton-AH (tuned), ADIIS/EDIIS+CDIIS vs AURORA / kry1 / CDIIS.
 # Pilot 1: frames 7-50 (default). Pilot 2 (L-BFGS ablation, A-preconditioned Newton-CG/AH, GDM/ARH + kry1):
 #   END=50 TAG=pilot2 GROUP=pilot-50-second-order-2b ARMS=pilot2
-# Full run: END=300 TAG=v1 GROUP=replay-300-second-order-2 ARMS=<frozen arms>.
+# Full run: END=300 TAG=v1 GROUP=replay-300-second-order-2 ARMS=full (submitted with --time=16:00:00).
 set -uo pipefail
 END=${END:-50}; TAG=${TAG:-pilot}; GROUP=${GROUP:-pilot-50-second-order-2}
 S=/scratch/wz2999/experiments; HERE=/home/wz2999/projects/QHFlow2-hres/experiments/47_second_order_optimizers
